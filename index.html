@@ -1,0 +1,419 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .app { padding: 1rem 0; max-width: 680px; }
+  .header { text-align: center; margin-bottom: 1.5rem; }
+  .header h1 { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .header p { font-size: 14px; color: var(--color-text-secondary); margin-top: 4px; }
+  .nav { display: flex; gap: 8px; justify-content: center; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .nav-btn { padding: 8px 18px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-secondary); font-size: 14px; cursor: pointer; transition: all 0.15s; }
+  .nav-btn.active { background: #534AB7; color: #fff; border-color: #534AB7; }
+  .nav-btn:hover:not(.active) { background: var(--color-background-secondary); }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* FLASHCARDS */
+  .category-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .cat-btn { padding: 5px 12px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-secondary); font-size: 13px; cursor: pointer; }
+  .cat-btn.active { background: #1D9E75; color: #fff; border-color: #1D9E75; }
+  .card-area { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+  .flashcard { width: 100%; max-width: 420px; min-height: 200px; perspective: 1000px; cursor: pointer; }
+  .card-inner { position: relative; width: 100%; min-height: 200px; transition: transform 0.5s; transform-style: preserve-3d; }
+  .flashcard.flipped .card-inner { transform: rotateY(180deg); }
+  .card-face { position: absolute; width: 100%; min-height: 200px; backface-visibility: hidden; border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem; text-align: center; background: var(--color-background-primary); }
+  .card-back { transform: rotateY(180deg); background: #EEEDFE; border-color: #AFA9EC; }
+  .card-emoji { font-size: 36px; margin-bottom: 8px; }
+  .card-word { font-size: 24px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 6px; }
+  .card-hint { font-size: 13px; color: var(--color-text-secondary); }
+  .card-translation { font-size: 20px; font-weight: 500; color: #3C3489; margin-bottom: 6px; }
+  .card-example { font-size: 14px; color: #534AB7; font-style: italic; }
+  .card-label { font-size: 11px; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+  .card-nav { display: flex; align-items: center; gap: 16px; }
+  .card-nav button { padding: 8px 20px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 14px; cursor: pointer; }
+  .card-nav button:hover { background: var(--color-background-secondary); }
+  .card-counter { font-size: 14px; color: var(--color-text-secondary); }
+  .tap-hint { font-size: 13px; color: var(--color-text-tertiary); text-align: center; }
+
+  /* VOCAB QUIZ */
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .score-badge { background: #EAF3DE; color: #3B6D11; border-radius: 20px; padding: 4px 14px; font-size: 13px; }
+  .quiz-q { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .quiz-q p { font-size: 16px; color: var(--color-text-primary); margin-bottom: 4px; }
+  .quiz-q .sub { font-size: 13px; color: var(--color-text-secondary); }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1rem; }
+  .opt-btn { padding: 12px 14px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 14px; cursor: pointer; text-align: left; line-height: 1.4; transition: all 0.15s; }
+  .opt-btn:hover:not(:disabled) { background: var(--color-background-secondary); }
+  .opt-btn.correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+  .opt-btn.wrong { background: #FCEBEB; border-color: #E24B4A; color: #501313; }
+  .feedback { text-align: center; font-size: 14px; margin-bottom: 1rem; min-height: 20px; }
+  .feedback.good { color: #3B6D11; }
+  .feedback.bad { color: #A32D2D; }
+  .next-btn { width: 100%; padding: 10px; border-radius: var(--border-radius-md); border: 0.5px solid #AFA9EC; background: #EEEDFE; color: #3C3489; font-size: 15px; cursor: pointer; }
+  .next-btn:hover { background: #CECBF6; }
+  .progress-bar { height: 4px; background: var(--color-border-tertiary); border-radius: 2px; margin-bottom: 1rem; }
+  .progress-fill { height: 100%; background: #7F77DD; border-radius: 2px; transition: width 0.3s; }
+
+  /* TRUE/FALSE */
+  .tf-card { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 1.5rem; text-align: center; margin-bottom: 1rem; }
+  .tf-sentence { font-size: 18px; color: var(--color-text-primary); line-height: 1.5; }
+  .tf-context { font-size: 13px; color: var(--color-text-secondary); margin-top: 8px; }
+  .tf-btns { display: flex; gap: 12px; justify-content: center; margin-bottom: 1rem; }
+  .tf-btn { padding: 12px 36px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); font-size: 16px; cursor: pointer; font-weight: 500; transition: all 0.15s; }
+  .tf-btn:hover:not(:disabled) { background: var(--color-background-secondary); }
+  .tf-true { color: #3B6D11; border-color: #97C459; }
+  .tf-false { color: #A32D2D; border-color: #F09595; }
+  .tf-btn.correct { background: #EAF3DE; border-color: #639922; }
+  .tf-btn.wrong { background: #FCEBEB; border-color: #E24B4A; }
+  .tf-feedback { text-align: center; font-size: 14px; min-height: 40px; margin-bottom: 1rem; padding: 0 1rem; }
+  .tf-feedback.good { color: #3B6D11; }
+  .tf-feedback.bad { color: #A32D2D; }
+
+  /* RESULTS */
+  .result-box { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.5rem; text-align: center; }
+  .result-score { font-size: 36px; font-weight: 500; color: #534AB7; }
+  .result-msg { font-size: 16px; color: var(--color-text-secondary); margin: 8px 0 1rem; }
+  .restart-btn { padding: 10px 28px; border-radius: var(--border-radius-md); border: 0.5px solid #534AB7; background: #EEEDFE; color: #3C3489; font-size: 15px; cursor: pointer; }
+
+  /* PHRASE BANK */
+  .phrase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .phrase-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem; }
+  .phrase-cat { font-size: 11px; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .phrase-en { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+  .phrase-ex { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; font-style: italic; }
+</style>
+
+<div class="app">
+  <h2 class="sr-only">Describing People — Interactive English Vocabulary Lesson (A1–A2)</h2>
+  <div class="header">
+    <h1>Describing people</h1>
+    <p>A1–A2 vocabulary • Flashcards, quizzes & true/false</p>
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="showSection('flashcards')">Flashcards</button>
+    <button class="nav-btn" onclick="showSection('phrases')">Phrase bank</button>
+    <button class="nav-btn" onclick="showSection('vocab-quiz')">Vocab quiz</button>
+    <button class="nav-btn" onclick="showSection('tf-quiz')">True or false</button>
+  </div>
+
+  <!-- FLASHCARDS -->
+  <div id="flashcards" class="section active">
+    <div class="category-tabs" id="cat-tabs"></div>
+    <div class="card-area">
+      <div class="flashcard" id="flashcard" onclick="flipCard()">
+        <div class="card-inner">
+          <div class="card-face card-front" id="card-front"></div>
+          <div class="card-face card-back" id="card-back"></div>
+        </div>
+      </div>
+      <p class="tap-hint">Tap the card to reveal</p>
+      <div class="card-nav">
+        <button onclick="prevCard()">← Back</button>
+        <span class="card-counter" id="card-counter">1 / 1</span>
+        <button onclick="nextCard()">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHRASE BANK -->
+  <div id="phrases" class="section">
+    <div class="phrase-grid" id="phrase-grid"></div>
+  </div>
+
+  <!-- VOCAB QUIZ -->
+  <div id="vocab-quiz" class="section">
+    <div class="quiz-header">
+      <span style="font-size:15px;font-weight:500;color:var(--color-text-primary)">Vocabulary quiz</span>
+      <span class="score-badge" id="vq-score">Score: 0 / 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="vq-progress" style="width:0%"></div></div>
+    <div id="vq-content"></div>
+  </div>
+
+  <!-- TRUE/FALSE -->
+  <div id="tf-quiz" class="section">
+    <div class="quiz-header">
+      <span style="font-size:15px;font-weight:500;color:var(--color-text-primary)">True or false</span>
+      <span class="score-badge" id="tf-score">Score: 0 / 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="tf-progress" style="width:0%"></div></div>
+    <div id="tf-content"></div>
+  </div>
+</div>
+
+<script>
+const vocab = [
+  { word: "tall", emoji: "📏", category: "height", example: "He is very tall.", meaning: "having a great height" },
+  { word: "short", emoji: "🧍", category: "height", example: "She is quite short.", meaning: "not very tall" },
+  { word: "medium height", emoji: "📐", category: "height", example: "He is medium height — not tall, not short.", meaning: "average height" },
+  { word: "slim / thin", emoji: "🪶", category: "build", example: "She has a slim figure.", meaning: "thin body / not fat" },
+  { word: "overweight", emoji: "⚖️", category: "build", example: "He is a little overweight.", meaning: "heavier than ideal" },
+  { word: "well-built", emoji: "💪", category: "build", example: "He is tall and well-built.", meaning: "strong muscular body" },
+  { word: "average build", emoji: "🙆", category: "build", example: "She has an average build.", meaning: "normal / medium body" },
+  { word: "long hair", emoji: "💇", category: "hair", example: "She has long brown hair.", meaning: "hair that reaches below shoulders" },
+  { word: "short hair", emoji: "✂️", category: "hair", example: "He has short dark hair.", meaning: "hair above the ears" },
+  { word: "straight hair", emoji: "〰️", category: "hair", example: "She has long straight hair.", meaning: "hair without curls or waves" },
+  { word: "curly hair", emoji: "🌀", category: "hair", example: "She has beautiful curly hair.", meaning: "hair with tight waves or spirals" },
+  { word: "wavy hair", emoji: "🌊", category: "hair", example: "He has wavy brown hair.", meaning: "hair with gentle waves" },
+  { word: "bald", emoji: "🧑‍🦲", category: "hair", example: "My uncle is completely bald.", meaning: "having no hair on head" },
+  { word: "blonde hair", emoji: "👱", category: "hair colour", example: "She has blonde hair and blue eyes.", meaning: "light yellow hair" },
+  { word: "dark hair", emoji: "🖤", category: "hair colour", example: "He has dark curly hair.", meaning: "black or very dark brown hair" },
+  { word: "brown hair", emoji: "🟤", category: "hair colour", example: "She has medium-length brown hair.", meaning: "hair that is brown" },
+  { word: "red hair", emoji: "🔴", category: "hair colour", example: "He has short red hair.", meaning: "orange-red coloured hair" },
+  { word: "grey hair", emoji: "🪬", category: "hair colour", example: "My grandmother has grey hair.", meaning: "silver-grey hair, often with age" },
+  { word: "blue eyes", emoji: "👁️", category: "eyes", example: "She has beautiful blue eyes.", meaning: "eyes with a blue colour" },
+  { word: "brown eyes", emoji: "🟫", category: "eyes", example: "He has dark brown eyes.", meaning: "eyes with a brown colour" },
+  { word: "green eyes", emoji: "💚", category: "eyes", example: "She has rare green eyes.", meaning: "eyes with a green colour" },
+  { word: "glasses", emoji: "👓", category: "features", example: "He wears glasses.", meaning: "eyewear for vision" },
+  { word: "beard", emoji: "🧔", category: "features", example: "He has a short beard.", meaning: "hair growing on chin/jaw" },
+  { word: "moustache", emoji: "🥸", category: "features", example: "My father has a moustache.", meaning: "hair above the upper lip" },
+  { word: "young", emoji: "👶", category: "age", example: "She looks very young.", meaning: "not old in age" },
+  { word: "middle-aged", emoji: "🧑", category: "age", example: "He is middle-aged, about 45.", meaning: "approximately 40–60 years old" },
+  { word: "elderly / old", emoji: "👴", category: "age", example: "The elderly man has grey hair.", meaning: "quite old in age" },
+  { word: "in her thirties", emoji: "3️⃣", category: "age", example: "She is in her thirties.", meaning: "aged 30–39" },
+  { word: "pretty", emoji: "🌸", category: "general", example: "She is very pretty.", meaning: "attractive (usually female)" },
+  { word: "handsome", emoji: "🌟", category: "general", example: "He is tall and handsome.", meaning: "attractive (usually male)" },
+  { word: "attractive", emoji: "✨", category: "general", example: "She is very attractive.", meaning: "pleasing in appearance" },
+  { word: "fair skin", emoji: "🏻", category: "skin", example: "She has fair skin and blue eyes.", meaning: "light-coloured skin" },
+  { word: "dark skin", emoji: "🏿", category: "skin", example: "He has dark skin and brown eyes.", meaning: "darker-coloured skin" },
+  { word: "ponytail", emoji: "🎀", category: "hair style", example: "She wears her hair in a ponytail.", meaning: "hair tied back behind head" },
+  { word: "freckles", emoji: "🌼", category: "features", example: "She has freckles on her nose.", meaning: "small brown spots on skin" },
+];
+
+const phrases = [
+  { cat: "Height", en: "She is tall / short.", ex: "She is quite tall for her age." },
+  { cat: "Height", en: "He is about 1m 80.", ex: "He is about 1m 80 — quite tall." },
+  { cat: "Height", en: "She is medium height.", ex: "She's medium height, not too tall." },
+  { cat: "Build", en: "He has a slim build.", ex: "He is slim and well-built." },
+  { cat: "Build", en: "She is well-built.", ex: "She is well-built — she goes to the gym." },
+  { cat: "Hair", en: "She has long blonde hair.", ex: "She has long straight blonde hair." },
+  { cat: "Hair", en: "He has short dark hair.", ex: "He has short dark wavy hair." },
+  { cat: "Hair", en: "Her hair is curly.", ex: "Her hair is curly and brown." },
+  { cat: "Eyes", en: "She has blue / brown eyes.", ex: "She has beautiful green eyes." },
+  { cat: "Age", en: "She looks about 30.", ex: "She looks about 30 years old." },
+  { cat: "Age", en: "He is in his forties.", ex: "He is in his forties — maybe 42 or 43." },
+  { cat: "Description", en: "What does she look like?", ex: "What does your teacher look like?" },
+  { cat: "Description", en: "He looks like his father.", ex: "She looks like her mum — same eyes." },
+  { cat: "Description", en: "She has a friendly face.", ex: "He has a kind, friendly face." },
+  { cat: "Clothes", en: "She is wearing a red jacket.", ex: "He is wearing jeans and a blue shirt." },
+  { cat: "Clothes", en: "He has glasses on.", ex: "He has glasses on and a beard." },
+];
+
+const vocabQuestions = [
+  { q: "Which word describes someone with no hair?", opts: ["bald","wavy","freckles","slim"], ans: 0, hint: "Think about a shaved or naturally hairless head." },
+  { q: "What does 'well-built' mean?", opts: ["very short","strong and muscular","very old","having long hair"], ans: 1, hint: "Think about a person who exercises a lot." },
+  { q: "She has beautiful _____ hair — it is not straight.", opts: ["fair","curly","grey","bald"], ans: 1, hint: "Spirals and waves describe this type." },
+  { q: "What do you say to ask about someone's appearance?", opts: ["What is he like?","What does he look like?","How old is he?","Where is he from?"], ans: 1, hint: "We use 'look like' for physical appearance." },
+  { q: "Which describes a person around age 45?", opts: ["elderly","young","middle-aged","in her teens"], ans: 2, hint: "Middle means between young and old." },
+  { q: "Choose the correct sentence:", opts: ["She has a blue eyes.","She have blue eyes.","She has blue eyes.","She is blue eyes."], ans: 2, hint: "We use 'has' for physical features." },
+  { q: "'She has fair skin.' What does 'fair' mean here?", opts: ["dark","light","red","rough"], ans: 1, hint: "Fair skin is the opposite of dark skin." },
+  { q: "Which is NOT used to describe hair?", opts: ["wavy","straight","slim","curly"], ans: 2, hint: "One of these describes body shape, not hair." },
+  { q: "He is _____ his thirties — about 35 years old.", opts: ["on","at","in","with"], ans: 2, hint: "We say 'in his thirties/forties'." },
+  { q: "Which word means 'attractive' for a man?", opts: ["pretty","slim","handsome","wavy"], ans: 2, hint: "Pretty is usually used for women or girls." },
+  { q: "She has small brown spots on her nose. What are they?", opts: ["freckles","glasses","moustache","ponytail"], ans: 0, hint: "These spots appear on the skin, especially in sunlight." },
+  { q: "He is not fat and not thin. He has an _____ build.", opts: ["unusual","average","overweight","elderly"], ans: 1, hint: "Average means in the middle." },
+  { q: "'She looks like her mother.' What does this mean?", opts: ["She has the same personality","She has the same appearance","She lives with her mother","She sounds like her mother"], ans: 1, hint: "'Look like' = appearance, not personality." },
+  { q: "Hair that hangs straight down without curls is called _____.", opts: ["wavy","curly","straight","ponytail"], ans: 2, hint: "No waves, no curls — just straight down." },
+  { q: "Which sentence is correct?", opts: ["He wearing a jacket.","He is wear a jacket.","He is wearing a jacket.","He has wearing a jacket."], ans: 2, hint: "Present continuous: is + verb-ing." },
+];
+
+const tfQuestions = [
+  { sentence: "'Tall' means the person is very short.", answer: false, explanation: "'Tall' means the person has a great height — the opposite of short." },
+  { sentence: "We say 'She has long hair' to describe someone's hair.", answer: true, explanation: "Correct! We use 'have/has' for features: 'She has long hair.'" },
+  { sentence: "'Bald' means someone has very curly hair.", answer: false, explanation: "'Bald' means having no hair at all, not curly hair." },
+  { sentence: "To ask about appearance we say 'What does she look like?'", answer: true, explanation: "Correct! 'What does she look like?' asks about physical appearance." },
+  { sentence: "'Middle-aged' describes someone who is about 70 years old.", answer: false, explanation: "Middle-aged means about 40–60. Elderly or old is used for someone around 70." },
+  { sentence: "'She has blue eyes' is grammatically correct.", answer: true, explanation: "Correct! We use 'has' (not 'is') for physical features." },
+  { sentence: "'Handsome' is usually used to describe a woman.", answer: false, explanation: "'Handsome' is usually used for men. 'Pretty' or 'beautiful' is used for women." },
+  { sentence: "'Wavy hair' has gentle waves — not straight and not very curly.", answer: true, explanation: "Correct! Wavy is between straight and curly." },
+  { sentence: "You say 'He is in his forties' to describe someone aged 40–49.", answer: true, explanation: "Correct! 'In his/her forties' = aged 40–49." },
+  { sentence: "'He is wearing glasses' is in the present continuous tense.", answer: true, explanation: "Correct! 'is wearing' = present continuous (is + verb-ing)." },
+  { sentence: "'Slim' and 'well-built' mean the same thing.", answer: false, explanation: "'Slim' = thin. 'Well-built' = strong and muscular. They are different!" },
+  { sentence: "Freckles are small brown spots on the skin.", answer: true, explanation: "Correct! Freckles are small brown spots, often on the face." },
+  { sentence: "'She looks like her father' means she has a similar appearance.", answer: true, explanation: "Correct! 'Look like' refers to physical appearance or resemblance." },
+  { sentence: "Blonde hair is very dark, almost black.", answer: false, explanation: "Blonde hair is light yellow. Dark or black hair is called 'dark' or 'black' hair." },
+  { sentence: "A ponytail is a hairstyle where hair is tied back.", answer: true, explanation: "Correct! A ponytail means hair pulled back and tied together." },
+  { sentence: "We say 'He has a beard' to describe facial hair on his chin.", answer: true, explanation: "Correct! A beard is hair on the chin and jaw." },
+];
+
+let categories = ['all', ...new Set(vocab.map(v => v.category))];
+let currentCat = 'all';
+let filteredCards = [...vocab];
+let cardIdx = 0;
+let vqIdx = 0, vqScore = 0, vqDone = false;
+let tfIdx = 0, tfScore = 0, tfDone = false;
+let vqOrder = [], tfOrder = [];
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'vocab-quiz' && vqOrder.length === 0) startVQ();
+  if (id === 'tf-quiz' && tfOrder.length === 0) startTF();
+  if (id === 'phrases') buildPhrases();
+}
+
+function buildCatTabs() {
+  const tabs = document.getElementById('cat-tabs');
+  tabs.innerHTML = categories.map(c =>
+    `<button class="cat-btn ${c === currentCat ? 'active' : ''}" onclick="setCat('${c}')">${c === 'all' ? 'All words' : c}</button>`
+  ).join('');
+}
+
+function setCat(cat) {
+  currentCat = cat;
+  filteredCards = cat === 'all' ? shuffle(vocab) : shuffle(vocab.filter(v => v.category === cat));
+  cardIdx = 0;
+  document.getElementById('flashcard').classList.remove('flipped');
+  buildCatTabs();
+  renderCard();
+}
+
+function renderCard() {
+  const card = filteredCards[cardIdx];
+  document.getElementById('card-front').innerHTML = `
+    <div class="card-label">tap to flip</div>
+    <div class="card-emoji">${card.emoji}</div>
+    <div class="card-word">${card.word}</div>
+    <div class="card-hint">${card.category}</div>`;
+  document.getElementById('card-back').innerHTML = `
+    <div class="card-label">meaning & example</div>
+    <div class="card-translation">${card.meaning}</div>
+    <div class="card-example">"${card.example}"</div>`;
+  document.getElementById('card-counter').textContent = `${cardIdx + 1} / ${filteredCards.length}`;
+}
+
+function flipCard() {
+  document.getElementById('flashcard').classList.toggle('flipped');
+}
+
+function nextCard() {
+  cardIdx = (cardIdx + 1) % filteredCards.length;
+  document.getElementById('flashcard').classList.remove('flipped');
+  setTimeout(renderCard, 50);
+}
+
+function prevCard() {
+  cardIdx = (cardIdx - 1 + filteredCards.length) % filteredCards.length;
+  document.getElementById('flashcard').classList.remove('flipped');
+  setTimeout(renderCard, 50);
+}
+
+function buildPhrases() {
+  const grid = document.getElementById('phrase-grid');
+  if (grid.innerHTML) return;
+  grid.innerHTML = phrases.map(p => `
+    <div class="phrase-card">
+      <div class="phrase-cat">${p.cat}</div>
+      <div class="phrase-en">${p.en}</div>
+      <div class="phrase-ex">${p.ex}</div>
+    </div>`).join('');
+}
+
+function startVQ() {
+  vqOrder = shuffle([...Array(vocabQuestions.length).keys()]);
+  vqIdx = 0; vqScore = 0; vqDone = false;
+  renderVQ();
+}
+
+function renderVQ() {
+  const el = document.getElementById('vq-content');
+  const pct = Math.round((vqIdx / vocabQuestions.length) * 100);
+  document.getElementById('vq-progress').style.width = pct + '%';
+  if (vqDone || vqIdx >= vocabQuestions.length) {
+    el.innerHTML = `<div class="result-box">
+      <div class="result-score">${vqScore} / ${vocabQuestions.length}</div>
+      <div class="result-msg">${vqScore >= 12 ? '🎉 Excellent! You know your vocabulary!' : vqScore >= 8 ? '👍 Good work! Keep practising!' : '💪 Keep studying — you can do it!'}</div>
+      <button class="restart-btn" onclick="startVQ()">Try again</button>
+    </div>`;
+    return;
+  }
+  const q = vocabQuestions[vqOrder[vqIdx]];
+  document.getElementById('vq-score').textContent = `Score: ${vqScore} / ${vqIdx}`;
+  el.innerHTML = `
+    <div class="quiz-q">
+      <p>${q.q}</p>
+      <div class="sub">${q.hint}</div>
+    </div>
+    <div class="options" id="vq-opts">
+      ${q.opts.map((o,i) => `<button class="opt-btn" onclick="answerVQ(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="feedback" id="vq-fb"></div>
+    <button class="next-btn" id="vq-next" style="display:none" onclick="nextVQ()">Next question →</button>`;
+}
+
+function answerVQ(i) {
+  const q = vocabQuestions[vqOrder[vqIdx]];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+  btns[q.ans].classList.add('correct');
+  const fb = document.getElementById('vq-fb');
+  if (i === q.ans) { vqScore++; fb.textContent = '✓ Correct!'; fb.className = 'feedback good'; btns[i].classList.add('correct'); }
+  else { fb.textContent = '✗ Not quite. The correct answer is: ' + q.opts[q.ans]; fb.className = 'feedback bad'; btns[i].classList.add('wrong'); }
+  document.getElementById('vq-next').style.display = 'block';
+  document.getElementById('vq-score').textContent = `Score: ${vqScore} / ${vqIdx + 1}`;
+}
+
+function nextVQ() {
+  vqIdx++;
+  if (vqIdx >= vocabQuestions.length) vqDone = true;
+  renderVQ();
+}
+
+function startTF() {
+  tfOrder = shuffle([...Array(tfQuestions.length).keys()]);
+  tfIdx = 0; tfScore = 0; tfDone = false;
+  renderTF();
+}
+
+function renderTF() {
+  const el = document.getElementById('tf-content');
+  const pct = Math.round((tfIdx / tfQuestions.length) * 100);
+  document.getElementById('tf-progress').style.width = pct + '%';
+  if (tfDone || tfIdx >= tfQuestions.length) {
+    el.innerHTML = `<div class="result-box">
+      <div class="result-score">${tfScore} / ${tfQuestions.length}</div>
+      <div class="result-msg">${tfScore >= 13 ? '🎉 Amazing! Almost perfect!' : tfScore >= 9 ? '👍 Well done! Good understanding!' : '💪 Review the phrases and try again!'}</div>
+      <button class="restart-btn" onclick="startTF()">Try again</button>
+    </div>`;
+    return;
+  }
+  const q = tfQuestions[tfOrder[tfIdx]];
+  document.getElementById('tf-score').textContent = `Score: ${tfScore} / ${tfIdx}`;
+  el.innerHTML = `
+    <div class="tf-card">
+      <div class="tf-sentence">"${q.sentence}"</div>
+      <div class="tf-context">Is this TRUE or FALSE?</div>
+    </div>
+    <div class="tf-btns">
+      <button class="tf-btn tf-true" onclick="answerTF(true)">True</button>
+      <button class="tf-btn tf-false" onclick="answerTF(false)">False</button>
+    </div>
+    <div class="tf-feedback" id="tf-fb"></div>
+    <button class="next-btn" id="tf-next" style="display:none" onclick="nextTF()">Next question →</button>`;
+}
+
+function answerTF(choice) {
+  const q = tfQuestions[tfOrder[tfIdx]];
+  document.querySelectorAll('.tf-btn').forEach(b => b.disabled = true);
+  const fb = document.getElementById('tf-fb');
+  const correct = choice === q.answer;
+  if (correct) { tfScore++; fb.textContent = '✓ Correct! ' + q.explanation; fb.className = 'tf-feedback good'; }
+  else { fb.textContent = '✗ ' + (q.answer ? 'This is actually true.' : 'This is actually false.') + ' ' + q.explanation; fb.className = 'tf-feedback bad'; }
+  document.getElementById('tf-score').textContent = `Score: ${tfScore} / ${tfIdx + 1}`;
+  document.getElementById('tf-next').style.display = 'block';
+}
+
+function nextTF() {
+  tfIdx++;
+  if (tfIdx >= tfQuestions.length) tfDone = true;
+  renderTF();
+}
+
+buildCatTabs();
+filteredCards = shuffle(vocab);
+renderCard();
+</script>
